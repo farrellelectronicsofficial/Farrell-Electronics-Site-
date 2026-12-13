@@ -4,6 +4,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Farrell Audio — Buy, Sell, Trade</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700;800&display=swap" rel="stylesheet" />
     <!-- Firebase SDK via Import Map -->
     <script type="importmap">
     {
@@ -17,11 +20,11 @@
       :root{--bg:#ffffff;--card:#fff;--accent:#1a3a6b;--muted:#4a5568;--danger:#c33c1d}
       body{font-family:Tahoma,sans-serif;background:var(--bg);color:#1a2332;margin:0}
       .site{max-width:960px;margin:0 auto;padding:20px}
-      header{background:linear-gradient(135deg, #1a3a6b 0%, #2d5a8c 100%);color:#fff;padding:40px 20px;text-align:center;margin-bottom:0}
+      header{background:radial-gradient(circle at 18% 20%,rgba(0,245,255,.18),transparent 30%),radial-gradient(circle at 82% 0%,rgba(255,0,212,.18),transparent 34%),linear-gradient(135deg,#10002b 0%,#240046 48%,#3c096c 100%);color:#fff;padding:40px 20px;text-align:center;margin-bottom:0;border-bottom:1px solid rgba(125,249,255,.65);box-shadow:0 8px 32px rgba(16,0,43,.35)}
       header h1{font-size:32px;margin:0;margin-bottom:8px}
-      header p{font-size:16px;margin:0;opacity:0.9}
+      header p{font-family:"Orbitron","Arial Black",sans-serif;font-size:clamp(14px,2vw,19px);font-weight:700;letter-spacing:.1em;line-height:1.5;text-transform:uppercase;color:#9bfaff;text-shadow:0 0 7px rgba(0,245,255,.8),0 0 18px rgba(255,0,212,.55);margin:0}
       .brand-logo{display:block;width:min(380px,85vw);height:auto;margin:0 auto 8px}
-      .brand-logo--light{filter:brightness(0) invert(1)}
+      .brand-logo--light{filter:brightness(0) invert(1) drop-shadow(0 0 14px rgba(0,245,255,.45))}
       .nav{background:var(--bg);padding:20px;display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-bottom:20px}
       .nav-btn{background:var(--accent);color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none;display:inline-block;font-size:14px;cursor:pointer;border:none}
       .nav-btn:hover{opacity:0.9}
@@ -87,7 +90,7 @@
   <body>
     <header>
       <img class="brand-logo brand-logo--light" src="assets/Farrell%20(3).svg" alt="Farrell Audio" />
-      <p>Buy, Sell, and Trade Your Devices</p>
+      <p>PNW-Based Retro Audio Equipment Store</p>
     </header>
 
     <div class="nav">
