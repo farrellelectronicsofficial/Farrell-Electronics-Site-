@@ -458,14 +458,10 @@
         });
 
         const button = document.getElementById(`listing-like-${listingId}`);
-        const count = document.getElementById(`listing-like-count-${listingId}`);
         if (button) {
           button.classList.toggle('liked', !wasLiked);
           button.setAttribute('aria-label', `${!wasLiked ? 'Unlike' : 'Like'} this listing`);
           button.setAttribute('aria-pressed', String(!wasLiked));
-        }
-        if (count) {
-          count.textContent = String(Math.max(0, Number(count.textContent) + (wasLiked ? -1 : 1)));
         }
       }
       

@@ -456,15 +456,10 @@
         });
 
         const button = document.getElementById(`like-${articleId}`);
-        const count = document.getElementById(`like-count-${articleId}`);
         if (button) {
           button.classList.toggle('liked', !wasLiked);
           button.setAttribute('aria-label', `${!wasLiked ? 'Unlike' : 'Like'} this article`);
           button.setAttribute('aria-pressed', String(!wasLiked));
-        }
-        if (count) {
-          const nextCount = Math.max(0, Number(count.textContent) + (wasLiked ? -1 : 1));
-          count.textContent = String(nextCount);
         }
       }
 
