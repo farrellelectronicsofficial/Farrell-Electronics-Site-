@@ -56,7 +56,10 @@
       .listing-meta{font-size:12px;color:var(--muted);margin-bottom:12px}
       .listing-link{display:inline-block;margin-top:8px}
       .listing-actions{display:flex;gap:8px;margin-top:12px}
-      .listing-like-actions{display:flex;align-items:center;margin-top:12px}
+      .listing-like-actions{display:flex;align-items:center;gap:7px;margin-top:12px}
+      .listing-like-button{display:inline-flex;align-items:center;justify-content:center;padding:8px}
+      .listing-like-button svg{width:18px;height:18px;fill:currentColor}
+      .listing-like-count{font-size:13px;color:var(--muted)}
       .listing-like-button.liked{background:#4a5568}
       
       /* Modal styles */
@@ -403,9 +406,10 @@
                   <div class="listing-meta">Added ${formatDate(listing.date)}</div>
                   <a href="${escapeHtml(listing.ebayLink)}" target="_blank" class="btn listing-link" style="font-size:12px;padding:6px 10px">View on eBay</a>
                   <div class="listing-like-actions">
-                    <button class="btn btn-sm listing-like-button ${isListingLiked(listing.id) ? 'liked' : ''}" id="listing-like-${listing.id}" onclick="toggleListingLike('${listing.id}')">
-                      ${isListingLiked(listing.id) ? 'Liked' : 'Like'} <span id="listing-like-count-${listing.id}">${Number(listing.likes || 0)}</span>
+                    <button class="btn btn-sm listing-like-button ${isListingLiked(listing.id) ? 'liked' : ''}" id="listing-like-${listing.id}" aria-label="${isListingLiked(listing.id) ? 'Unlike' : 'Like'} this listing" aria-pressed="${isListingLiked(listing.id)}" onclick="toggleListingLike('${listing.id}')">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-1z"/></svg>
                     </button>
+                    <span class="listing-like-count" id="listing-like-count-${listing.id}">${Number(listing.likes || 0)}</span>
                   </div>
                   ${isLoggedIn ? `
                     <div class="listing-actions">
@@ -457,7 +461,8 @@
         const count = document.getElementById(`listing-like-count-${listingId}`);
         if (button) {
           button.classList.toggle('liked', !wasLiked);
-          button.childNodes[0].textContent = !wasLiked ? 'Liked ' : 'Like ';
+          button.setAttribute('aria-label', `${!wasLiked ? 'Unlike' : 'Like'} this listing`);
+          button.setAttribute('aria-pressed', String(!wasLiked));
         }
         if (count) {
           count.textContent = String(Math.max(0, Number(count.textContent) + (wasLiked ? -1 : 1)));

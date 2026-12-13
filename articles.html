@@ -50,8 +50,14 @@
       .admin-controls{display:flex;gap:8px;margin-top:12px}
       .admin-controls button{font-size:12px;padding:6px 10px}
       .article-actions{display:flex;align-items:center;gap:10px;margin-top:16px;padding-top:12px;border-top:1px solid #e6eef6}
+      .like-control{display:flex;align-items:center;gap:7px}
+      .like-button{display:inline-flex;align-items:center;justify-content:center;padding:8px}
+      .like-button svg{width:18px;height:18px;fill:currentColor}
+      .like-count{font-size:13px;color:var(--muted)}
       .like-button.liked{background:#4a5568}
       .comments-section{margin-top:14px;padding-top:12px;border-top:1px solid #e6eef6}
+      .comments-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+      .comments-heading h3{font-size:15px;margin:0}
       .comment-form{display:grid;grid-template-columns:minmax(120px,180px) 1fr auto;gap:8px;align-items:end}
       .comment-form label{margin:0 0 4px}
       .comment-form input{margin:0}
@@ -367,13 +373,19 @@
                 </div>
                 <div class="article-content">${escapeHtml(article.content).replace(/\n/g, '<br>')}</div>
                 <div class="article-actions">
-                  <button class="btn btn-sm like-button ${isArticleLiked(article.id) ? 'liked' : ''}" id="like-${article.id}" onclick="toggleLike('${article.id}')">
-                    ${isArticleLiked(article.id) ? 'Liked' : 'Like'} <span id="like-count-${article.id}">${Number(article.likes || 0)}</span>
-                  </button>
+                  <div class="like-control">
+                    <button class="btn btn-sm like-button ${isArticleLiked(article.id) ? 'liked' : ''}" id="like-${article.id}" aria-label="${isArticleLiked(article.id) ? 'Unlike' : 'Like'} this article" aria-pressed="${isArticleLiked(article.id)}" onclick="toggleLike('${article.id}')">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-1z"/></svg>
+                    </button>
+                    <span class="like-count" id="like-count-${article.id}">${Number(article.likes || 0)}</span>
+                  </div>
                 </div>
                 <div class="comments-section">
-                  <h3 style="font-size:15px;margin:0 0 10px">Comments</h3>
-                  <div class="comment-form">
+                  <div class="comments-heading">
+                    <h3>Comments</h3>
+                    <button class="btn btn-sm" id="comment-toggle-${article.id}" aria-expanded="false" aria-controls="comment-form-${article.id}" onclick="toggleCommentForm('${article.id}')">Add a comment</button>
+                  </div>
+                  <div class="comment-form hidden" id="comment-form-${article.id}">
                     <div>
                       <label for="nickname-${article.id}">Nickname</label>
                       <input type="text" id="nickname-${article.id}" maxlength="25" placeholder="Nickname" />
@@ -446,11 +458,26 @@
         const count = document.getElementById(`like-count-${articleId}`);
         if (button) {
           button.classList.toggle('liked', !wasLiked);
-          button.childNodes[0].textContent = !wasLiked ? 'Liked ' : 'Like ';
+          button.setAttribute('aria-label', `${!wasLiked ? 'Unlike' : 'Like'} this article`);
+          button.setAttribute('aria-pressed', String(!wasLiked));
         }
         if (count) {
           const nextCount = Math.max(0, Number(count.textContent) + (wasLiked ? -1 : 1));
           count.textContent = String(nextCount);
+        }
+      }
+
+      function toggleCommentForm(articleId) {
+        const form = document.getElementById(`comment-form-${articleId}`);
+        const button = document.getElementById(`comment-toggle-${articleId}`);
+        if (!form || !button) return;
+
+        const isOpening = form.classList.contains('hidden');
+        form.classList.toggle('hidden', !isOpening);
+        button.textContent = isOpening ? 'Cancel' : 'Add a comment';
+        button.setAttribute('aria-expanded', String(isOpening));
+        if (isOpening) {
+          document.getElementById(`nickname-${articleId}`)?.focus();
         }
       }
 
@@ -553,6 +580,7 @@
       // Make functions globally accessible for onclick handlers
       window.deleteArticle = deleteArticle;
       window.toggleLike = toggleLike;
+      window.toggleCommentForm = toggleCommentForm;
       window.addComment = addComment;
       window.deleteComment = deleteComment;
     </script>
