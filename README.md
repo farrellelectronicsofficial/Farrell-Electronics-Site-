@@ -1,5 +1,5 @@
 # Smartphone-Trade-In-Page-Gemini
-Simple single-file Trade-In estimator for Farrell Electronics. This repository is ready to be published with GitHub Pages (site is a single `index.html`).
+Simple Trade-In estimator and storefront for Farrell Audio. This repository is ready to be published with GitHub Pages from the repository root.
 
 ## Trade-In Estimator
 Send buyers this direct link to the estimator page:

@@ -3,12 +3,14 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Farrell Electronics — Trade-In Estimator</title>
+    <title>Farrell Audio — Trade-In Estimator</title>
     <style>
       :root{--bg:#ffffff;--card:#fff;--accent:#1a3a6b;--muted:#4a5568}
       body{font-family:Tahoma,sans-serif;background:var(--bg);color:#1a2332;margin:0}
       .site{max-width:1280px;margin:32px auto;padding:20px}
       header{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+      .brand-lockup{display:flex;align-items:center;gap:16px}
+      .brand-logo{display:block;width:190px;height:auto;flex-shrink:0}
       h1{font-size:20px;margin:0}
       .btn{background:var(--accent);color:#fff;padding:10px 14px;border-radius:8px;border:none;cursor:pointer;text-decoration:none;display:inline-block}
       .btn-secondary{background:#4a5568;color:#fff}
@@ -34,17 +36,20 @@
   <body>
     <div class="site">
       <header>
-        <div>
-          <h1>Farrell Electronics — Trade-In Estimator</h1>
-          <div class="muted small">Estimate trade-in offers for Samsung, iPhone, Google and Other Android</div>
+        <div class="brand-lockup">
+          <img class="brand-logo" src="assets/Farrell%20(3).svg" alt="Farrell Audio" />
+          <div>
+            <h1>Trade-In Estimator</h1>
+            <div class="muted small">Estimate trade-in offers for Samsung, iPhone, Google and Other Android</div>
+          </div>
         </div>
         <div style="display:flex;gap:10px">
           <a href="home.html" class="btn btn-secondary">Home</a>
           <a href="listings.html" class="btn">Listings</a>
           <a href="articles.html" class="btn">Articles</a>
           <button class="btn" id="contactTop">Contact Us</button>
-          <a href="https://www.ebay.com/sch/i.html?item=137163920425&rt=nc&_trksid=p4429486.m3561.l161211&_ssn=farrellsmartphones" class="btn">eBay Store</a>
-          <a href="https://www.facebook.com/marketplace/profile/61554953247457/" class="btn">Facebook Store</a>
+          <a href="https://www.ebay.com/sch/i.html?item=137523239427&rt=nc&_trksid=p4429486.m3561.l161211&_ssn=farrellaudio" class="btn">eBay Store</a>
+          <a href="https://www.facebook.com/profile.php?id=61597299879628" class="btn">Facebook Store</a>
         </div>
       </header>
 
@@ -119,7 +124,7 @@
           <div style="margin-top:10px">
             <button class="btn" id="exportOffer">Export Offer (JPEG)</button>
           </div>
-          <div id="tradeinNote" class="muted small" style="margin-top:8px">Send this offer to Farrell Electronics to confirm your trade in. Trade in only available with the purchase of a new device.</div>
+          <div id="tradeinNote" class="muted small" style="margin-top:8px">Send this offer to Farrell Audio to confirm your trade in. Trade in only available with the purchase of a new device.</div>
         </div>
 
         <div id="contactBlock" style="display:none" class="contact-alert">
@@ -139,8 +144,8 @@
            <li><a href="index.html">Trade-In Estimator</a></li>
            <li><a href="articles.html">Articles</a></li>
            <li><a href="listings.html">Listings</a></li>
-           <li><a href="https://www.ebay.com/sch/i.html?item=137163920425&rt=nc&_trksid=p4429486.m3561.l161211&_ssn=farrellsmartphones" target="_blank">eBay Store</a></li>
-           <li><a href="https://www.facebook.com/marketplace/profile/61554953247457/" target="_blank">Facebook Store</a></li>
+           <li><a href="https://www.ebay.com/sch/i.html?item=137523239427&rt=nc&_trksid=p4429486.m3561.l161211&_ssn=farrellaudio" target="_blank">eBay Store</a></li>
+           <li><a href="https://www.facebook.com/profile.php?id=61597299879628" target="_blank">Facebook Store</a></li>
          </ul>
        </div>
       </footer>
@@ -148,7 +153,7 @@
 
     <script>
       // Contact URL
-      const CONTACT_URL = 'https://www.facebook.com/marketplace/profile/61554953247457/';
+      const CONTACT_URL = 'https://www.facebook.com/profile.php?id=61597299879628';
 
       // Storage multipliers. 128GB is baseline 1.0.
       // 64GB: slightly less, 128GB: 1.0, 256GB: 1.1, 512GB+: 1.3
@@ -385,7 +390,7 @@
           header.style.alignItems = 'center';
 
           const title = document.createElement('div');
-          title.innerHTML = '<strong style="font-size:18px">Farrell Electronics</strong><div style="font-size:12px;color:#52606a;margin-top:4px">Trade-In Offer</div>';
+          title.innerHTML = '<img src="assets/Farrell%20(3).svg" alt="Farrell Audio" style="display:block;width:180px;height:auto"><div style="font-size:12px;color:#52606a;margin-top:4px">Trade-In Offer</div>';
           header.appendChild(title);
 
           const when = document.createElement('div');
@@ -433,7 +438,7 @@
           footer.style.marginTop = '14px';
           footer.style.fontSize = '12px';
           footer.style.color = '#52606a';
-          footer.innerHTML = 'Farrell Electronics — contact via Facebook for questions.<br><strong>Send this offer to Farrell Electronics to confirm your trade in. Trade in only available with the purchase of a new device.</strong>';
+          footer.innerHTML = 'Farrell Audio — contact via Facebook for questions.<br><strong>Send this offer to Farrell Audio to confirm your trade in. Trade in only available with the purchase of a new device.</strong>';
           card.appendChild(footer);
 
           // append offscreen then capture

@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Farrell Electronics — Buy, Sell, Trade</title>
+    <title>Farrell Audio — Buy, Sell, Trade</title>
     <!-- Firebase SDK via Import Map -->
     <script type="importmap">
     {
@@ -20,6 +20,8 @@
       header{background:linear-gradient(135deg, #1a3a6b 0%, #2d5a8c 100%);color:#fff;padding:40px 20px;text-align:center;margin-bottom:0}
       header h1{font-size:32px;margin:0;margin-bottom:8px}
       header p{font-size:16px;margin:0;opacity:0.9}
+      .brand-logo{display:block;width:min(380px,85vw);height:auto;margin:0 auto 8px}
+      .brand-logo--light{filter:brightness(0) invert(1)}
       .nav{background:var(--bg);padding:20px;display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-bottom:20px}
       .nav-btn{background:var(--accent);color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none;display:inline-block;font-size:14px;cursor:pointer;border:none}
       .nav-btn:hover{opacity:0.9}
@@ -84,7 +86,7 @@
   </head>
   <body>
     <header>
-      <h1>Farrell Electronics</h1>
+      <img class="brand-logo brand-logo--light" src="assets/Farrell%20(3).svg" alt="Farrell Audio" />
       <p>Buy, Sell, and Trade Your Devices</p>
     </header>
 
@@ -92,8 +94,8 @@
       <a href="index.html" class="nav-btn">Trade-In Estimator</a>
       <a href="listings.html" class="nav-btn">Browse Listings</a>
       <a href="articles.html" class="nav-btn">News & Articles</a>
-      <a href="https://www.ebay.com/sch/i.html?item=137163920425&rt=nc&_trksid=p4429486.m3561.l161211&_ssn=farrellsmartphones" class="nav-btn">eBay Store</a>
-      <a href="https://www.facebook.com/marketplace/profile/61554953247457/" class="nav-btn">Facebook Store</a>
+      <a href="https://www.ebay.com/sch/i.html?item=137523239427&rt=nc&_trksid=p4429486.m3561.l161211&_ssn=farrellaudio" class="nav-btn">eBay Store</a>
+      <a href="https://www.facebook.com/profile.php?id=61597299879628" class="nav-btn">Facebook Store</a>
       <button class="nav-btn" id="adminLoginBtn">Admin</button>
       <button class="nav-btn nav-logout hidden" id="logoutBtn">Logout</button>
     </div>
@@ -101,7 +103,7 @@
     <div class="site">
       <!-- Announcement Banner -->
       <div id="announcementBanner" class="announcement-banner">
-        <h3 id="announcementText">Welcome to Farrell Electronics</h3>
+        <h3 id="announcementText">Welcome to Farrell Audio</h3>
       </div>
 
       <!-- Admin Announcement Editor -->
@@ -154,7 +156,7 @@
       </div>
 
       <footer>
-        Contact us on <a href="https://www.facebook.com/marketplace/profile/61554953247457/" target="_blank">Facebook</a> for more information.
+        Contact us on <a href="https://www.facebook.com/profile.php?id=61597299879628" target="_blank">Facebook</a> for more information.
         <div class="site-map" style="margin-top:20px;border-top:1px solid #e0e0e0;padding-top:10px;">
           <strong>Site Map:</strong>
           <ul style="list-style:none;padding:0;margin:5px 0;">
@@ -162,8 +164,8 @@
             <li><a href="index.html">Trade-In Estimator</a></li>
             <li><a href="articles.html">Articles</a></li>
             <li><a href="listings.html">Listings</a></li>
-            <li><a href="https://www.ebay.com/sch/i.html?item=137163920425&rt=nc&_trksid=p4429486.m3561.l161211&_ssn=farrellsmartphones" target="_blank">eBay Store</a></li>
-            <li><a href="https://www.facebook.com/marketplace/profile/61554953247457/" target="_blank">Facebook Store</a></li>
+            <li><a href="https://www.ebay.com/sch/i.html?item=137523239427&rt=nc&_trksid=p4429486.m3561.l161211&_ssn=farrellaudio" target="_blank">eBay Store</a></li>
+            <li><a href="https://www.facebook.com/profile.php?id=61597299879628" target="_blank">Facebook Store</a></li>
           </ul>
         </div>
       </footer>
@@ -346,15 +348,15 @@
         onSnapshot(announcementRef, (docSnap) => {
           if (docSnap.exists()) {
             const announcement = docSnap.data();
-            announcementText.textContent = announcement.text || 'Welcome to Farrell Electronics';
-            announcementInput.value = announcement.text || 'Welcome to Farrell Electronics';
+            announcementText.textContent = announcement.text || 'Welcome to Farrell Audio';
+            announcementInput.value = announcement.text || 'Welcome to Farrell Audio';
           } else {
-            announcementText.textContent = 'Welcome to Farrell Electronics';
-            announcementInput.value = 'Welcome to Farrell Electronics';
+            announcementText.textContent = 'Welcome to Farrell Audio';
+            announcementInput.value = 'Welcome to Farrell Audio';
           }
         }, (err) => {
           console.log('Announcement not yet created or permission issue:', err.message);
-          announcementText.textContent = 'Welcome to Farrell Electronics';
+          announcementText.textContent = 'Welcome to Farrell Audio';
         });
       }
 
