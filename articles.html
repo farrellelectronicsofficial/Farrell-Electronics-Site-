@@ -49,6 +49,21 @@
       .no-articles{text-align:center;color:var(--muted);padding:40px 20px}
       .admin-controls{display:flex;gap:8px;margin-top:12px}
       .admin-controls button{font-size:12px;padding:6px 10px}
+      .article-actions{display:flex;align-items:center;gap:10px;margin-top:16px;padding-top:12px;border-top:1px solid #e6eef6}
+      .like-button.liked{background:#4a5568}
+      .comments-section{margin-top:14px;padding-top:12px;border-top:1px solid #e6eef6}
+      .comment-form{display:grid;grid-template-columns:minmax(120px,180px) 1fr auto;gap:8px;align-items:end}
+      .comment-form label{margin:0 0 4px}
+      .comment-form input{margin:0}
+      .comment-list{margin-top:12px}
+      .comment-item{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #edf1f5}
+      .comment-item:last-child{border-bottom:none}
+      .comment-name{font-weight:700;font-size:13px;margin-bottom:3px}
+      .comment-text{font-size:14px;line-height:1.35;overflow-wrap:anywhere}
+      .comment-date{color:var(--muted);font-size:11px;margin-top:4px}
+      .comment-delete{flex-shrink:0}
+      .character-count{color:var(--muted);font-size:11px;text-align:right;margin-top:-8px;margin-bottom:8px}
+      @media (max-width:650px){.comment-form{grid-template-columns:1fr}.comment-form button{width:100%}}
       
       /* Modal styles */
       .modal{display:none;position:fixed;z-index:1000;left:0;top:0;width:100%;height:100%;background-color:rgba(0,0,0,0.5)}
@@ -136,14 +151,14 @@
         </div>
         <div id="loginError" class="login-error hidden"></div>
         <label for="adminPassword">Password</label>
-        <input type="password" id="adminPassword" placeholder="Enter admin password" />
+        <input type="password" id="adminPassword" placeholder="Enter admin password" inputmode="numeric" maxlength="4" autocomplete="new-password" />
         <button class="btn" id="loginBtn" style="width:100%">Login</button>
       </div>
     </div>
 
     <script type="module">
       import { initializeApp } from 'firebase/app';
-      import { getFirestore, collection, doc, onSnapshot, addDoc, query, orderBy, deleteDoc } from 'firebase/firestore';
+      import { getFirestore, collection, doc, onSnapshot, addDoc, query, orderBy, deleteDoc, updateDoc, increment } from 'firebase/firestore';
 
       // Firebase Config
       const firebaseConfig = {
@@ -165,7 +180,8 @@
         console.error('Firebase initialization error:', err);
       }
 
-      const ADMIN_PASSWORD = '2011birth*';
+      // Admin password SHA-256 hash
+      const ADMIN_PASSWORD_HASH = 'cad133fb715948ac4930ee4c19bd5e0e146cd212c43c5db752befa4cc1f5e34d';
 
       // DOM Elements
       const articlesContainer = document.getElementById('articlesContainer');
@@ -218,10 +234,18 @@
         loginError.classList.add('hidden');
       }
 
+      async function passwordMatches(value) {
+        const data = new TextEncoder().encode(value);
+        const digest = await crypto.subtle.digest('SHA-256', data);
+        return Array.from(new Uint8Array(digest), (byte) =>
+          byte.toString(16).padStart(2, '0')
+        ).join('') === ADMIN_PASSWORD_HASH;
+      }
+
       // Attach event listeners with null checks
       if (loginBtn) {
-        loginBtn.addEventListener('click', () => {
-          if (adminPassword.value === ADMIN_PASSWORD) {
+        loginBtn.addEventListener('click', async () => {
+          if (await passwordMatches(adminPassword.value)) {
             localStorage.setItem('farrell_admin_articles_session', 'true');
             closeLoginModal();
             checkLogin();
@@ -342,8 +366,44 @@
                   ` : ''}
                 </div>
                 <div class="article-content">${escapeHtml(article.content).replace(/\n/g, '<br>')}</div>
+                <div class="article-actions">
+                  <button class="btn btn-sm like-button ${isArticleLiked(article.id) ? 'liked' : ''}" id="like-${article.id}" onclick="toggleLike('${article.id}')">
+                    ${isArticleLiked(article.id) ? 'Liked' : 'Like'} <span id="like-count-${article.id}">${Number(article.likes || 0)}</span>
+                  </button>
+                </div>
+                <div class="comments-section">
+                  <h3 style="font-size:15px;margin:0 0 10px">Comments</h3>
+                  <div class="comment-form">
+                    <div>
+                      <label for="nickname-${article.id}">Nickname</label>
+                      <input type="text" id="nickname-${article.id}" maxlength="25" placeholder="Nickname" />
+                      <div class="character-count"><span id="nickname-count-${article.id}">0</span>/25</div>
+                    </div>
+                    <div>
+                      <label for="comment-${article.id}">Comment</label>
+                      <input type="text" id="comment-${article.id}" maxlength="25" placeholder="Leave a comment" />
+                      <div class="character-count"><span id="comment-count-${article.id}">0</span>/25</div>
+                    </div>
+                    <button class="btn btn-sm" onclick="addComment('${article.id}')">Post</button>
+                  </div>
+                  <div class="comment-list" id="comments-${article.id}">
+                    <div class="muted small">Loading comments...</div>
+                  </div>
+                </div>
               </div>
             `).join('');
+
+          articles.forEach((article) => {
+            const nicknameInput = document.getElementById(`nickname-${article.id}`);
+            const commentInput = document.getElementById(`comment-${article.id}`);
+            nicknameInput?.addEventListener('input', () => {
+              document.getElementById(`nickname-count-${article.id}`).textContent = nicknameInput.value.length;
+            });
+            commentInput?.addEventListener('input', () => {
+              document.getElementById(`comment-count-${article.id}`).textContent = commentInput.value.length;
+            });
+            loadComments(article.id);
+          });
         }, (err) => {
           console.log('Articles collection not yet created or permission issue:', err.message);
           articlesContainer.innerHTML = '<div class="no-articles"><p>No articles yet.</p></div>';
@@ -356,40 +416,119 @@
         }
       }
 
-      publishBtn.addEventListener('click', () => {
-        const title = articleTitle.value.trim();
-        const content = articleContent.value.trim();
+      function getLikedArticles() {
+        try {
+          return JSON.parse(localStorage.getItem('farrell_article_likes') || '{}');
+        } catch {
+          return {};
+        }
+      }
 
-        if (!title) {
-          alert('Please enter a title');
+      function isArticleLiked(articleId) {
+        return Boolean(getLikedArticles()[articleId]);
+      }
+
+      async function toggleLike(articleId) {
+        const likedArticles = getLikedArticles();
+        const wasLiked = Boolean(likedArticles[articleId]);
+
+        if (wasLiked) delete likedArticles[articleId];
+        else likedArticles[articleId] = true;
+        localStorage.setItem('farrell_article_likes', JSON.stringify(likedArticles));
+
+        await updateDoc(doc(db, 'articles', articleId), {
+          likes: increment(wasLiked ? -1 : 1)
+        }).catch((err) => {
+          console.error('Error updating like:', err);
+        });
+
+        const button = document.getElementById(`like-${articleId}`);
+        const count = document.getElementById(`like-count-${articleId}`);
+        if (button) {
+          button.classList.toggle('liked', !wasLiked);
+          button.childNodes[0].textContent = !wasLiked ? 'Liked ' : 'Like ';
+        }
+        if (count) {
+          const nextCount = Math.max(0, Number(count.textContent) + (wasLiked ? -1 : 1));
+          count.textContent = String(nextCount);
+        }
+      }
+
+      async function addComment(articleId) {
+        const nicknameInput = document.getElementById(`nickname-${articleId}`);
+        const commentInput = document.getElementById(`comment-${articleId}`);
+        const nickname = nicknameInput?.value.trim().slice(0, 25) || '';
+        const text = commentInput?.value.trim().slice(0, 25) || '';
+
+        if (!nickname) {
+          alert('Please enter a nickname');
+          nicknameInput?.focus();
           return;
         }
-        if (!content) {
-          alert('Please enter content');
+        if (!text) {
+          alert('Please enter a comment');
+          commentInput?.focus();
           return;
         }
 
-        db.collection('articles').add({
-          title,
-          content,
+        await addDoc(collection(db, 'articles', articleId, 'comments'), {
+          nickname,
+          text,
           date: new Date().toISOString()
         }).then(() => {
-          successMsg.textContent = 'Article published successfully!';
-          successMsg.classList.remove('hidden');
-          setTimeout(() => {
-            successMsg.classList.add('hidden');
-          }, 3000);
-
-          articleTitle.value = '';
-          articleContent.value = '';
-          renderArticles();
+          nicknameInput.value = '';
+          commentInput.value = '';
+          document.getElementById(`nickname-count-${articleId}`).textContent = '0';
+          document.getElementById(`comment-count-${articleId}`).textContent = '0';
+        }).catch((err) => {
+          console.error('Error posting comment:', err);
+          alert('Error posting comment: ' + err.message);
         });
-      });
+      }
 
-      clearFormBtn.addEventListener('click', () => {
-        articleTitle.value = '';
-        articleContent.value = '';
-      });
+      function loadComments(articleId) {
+        const commentsContainer = document.getElementById(`comments-${articleId}`);
+        if (!commentsContainer) return;
+
+        const q = query(
+          collection(db, 'articles', articleId, 'comments'),
+          orderBy('date', 'asc')
+        );
+        onSnapshot(q, (querySnapshot) => {
+          const comments = [];
+          querySnapshot.forEach((commentDoc) => {
+            comments.push({ id: commentDoc.id, ...commentDoc.data() });
+          });
+
+          if (comments.length === 0) {
+            commentsContainer.innerHTML = '<div class="muted small">No comments yet.</div>';
+            return;
+          }
+
+          commentsContainer.innerHTML = comments.map((comment) => `
+            <div class="comment-item">
+              <div>
+                <div class="comment-name">${escapeHtml(comment.nickname)}</div>
+                <div class="comment-text">${escapeHtml(comment.text)}</div>
+                <div class="comment-date">${formatDate(comment.date)}</div>
+              </div>
+              ${isLoggedIn ? `
+                <button class="btn btn-danger btn-sm comment-delete" onclick="deleteComment('${articleId}', '${comment.id}')">Delete</button>
+              ` : ''}
+            </div>
+          `).join('');
+        }, (err) => {
+          console.log('Comments unavailable:', err.message);
+          commentsContainer.innerHTML = '<div class="muted small">Comments unavailable.</div>';
+        });
+      }
+
+      function deleteComment(articleId, commentId) {
+        if (!isLoggedIn) return;
+        if (confirm('Delete this comment?')) {
+          deleteDoc(doc(db, 'articles', articleId, 'comments', commentId));
+        }
+      }
 
       function escapeHtml(text) {
         const div = document.createElement('div');
@@ -413,6 +552,9 @@
 
       // Make functions globally accessible for onclick handlers
       window.deleteArticle = deleteArticle;
+      window.toggleLike = toggleLike;
+      window.addComment = addComment;
+      window.deleteComment = deleteComment;
     </script>
   </body>
 </html>

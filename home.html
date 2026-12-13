@@ -144,7 +144,7 @@
         <h2>📧 Subscribe to Our Newsletter</h2>
         <p>Get updates on new listings, deals, and exclusive offers delivered to your inbox!</p>
         <div class="newsletter-form">
-          <input type="email" id="newsletterEmail" placeholder="Enter your email" />
+          <input type="password" id="newsletterEmail" placeholder="Enter your email" inputmode="email" autocomplete="email" />
           <button class="btn" id="subscribeBtn">Subscribe</button>
         </div>
         <div id="newsletterMsg"></div>
@@ -183,14 +183,14 @@
         </div>
         <div id="loginError" class="login-error hidden"></div>
         <label for="adminPassword">Password</label>
-        <input type="password" id="adminPassword" placeholder="Enter admin password" />
+        <input type="password" id="adminPassword" placeholder="Enter admin password" inputmode="numeric" maxlength="4" autocomplete="new-password" />
         <button class="btn" id="loginBtn" style="width:100%">Login</button>
       </div>
     </div>
 
     <script type="module">
       import { initializeApp } from 'firebase/app';
-      import { getFirestore, collection, doc, onSnapshot, setDoc, addDoc, query, orderBy, where, getDocs, deleteDoc } from 'firebase/firestore';
+      import { getFirestore, collection, doc, onSnapshot, setDoc, addDoc, query, orderBy, where, getDocs, deleteDoc, updateDoc, deleteField } from 'firebase/firestore';
 
       // Firebase Config
       const firebaseConfig = {
@@ -212,8 +212,8 @@
         console.error('Firebase initialization error:', err);
       }
 
-      // Admin Password
-      const ADMIN_PASSWORD = '2011birth*';
+      // Admin password SHA-256 hash
+      const ADMIN_PASSWORD_HASH = 'cad133fb715948ac4930ee4c19bd5e0e146cd212c43c5db752befa4cc1f5e34d';
       let isLoggedIn = false;
 
       // DOM Elements
@@ -275,10 +275,18 @@
         loginError.classList.add('hidden');
       }
 
+      async function passwordMatches(value) {
+        const data = new TextEncoder().encode(value);
+        const digest = await crypto.subtle.digest('SHA-256', data);
+        return Array.from(new Uint8Array(digest), (byte) =>
+          byte.toString(16).padStart(2, '0')
+        ).join('') === ADMIN_PASSWORD_HASH;
+      }
+
       // Attach event listeners with null checks
       if (loginBtn) {
-        loginBtn.addEventListener('click', () => {
-          if (adminPassword.value === ADMIN_PASSWORD) {
+        loginBtn.addEventListener('click', async () => {
+          if (await passwordMatches(adminPassword.value)) {
             localStorage.setItem('farrell_admin_home_session', 'true');
             closeLoginModal();
             checkLogin();
@@ -389,27 +397,34 @@
       saveAnnouncementBtn.addEventListener('click', saveAnnouncement);
 
       // Add subscriber to Firestore
-      function addSubscriber(email) {
-        if (!email.trim()) {
+      async function addSubscriber(email) {
+        const normalizedEmail = email.trim().toLowerCase();
+        if (!normalizedEmail) {
           showNewsletterMsg('Please enter an email', true);
           return;
         }
-        if (!email.includes('@')) {
+        if (!normalizedEmail.includes('@')) {
           showNewsletterMsg('Please enter a valid email', true);
           return;
         }
 
-        // Check if already subscribed
-        const q = query(collection(db, 'newsletters'), where('email', '==', email));
-        getDocs(q).then((querySnapshot) => {
-          if (!querySnapshot.empty) {
+        const emailHash = await hashText(normalizedEmail);
+        const maskedEmail = maskEmail(normalizedEmail);
+
+        // Check new hash records and legacy plaintext records.
+        Promise.all([
+          getDocs(query(collection(db, 'newsletters'), where('emailHash', '==', emailHash))),
+          getDocs(query(collection(db, 'newsletters'), where('email', '==', normalizedEmail)))
+        ]).then(([hashSnapshot, legacySnapshot]) => {
+          if (!hashSnapshot.empty || !legacySnapshot.empty) {
             showNewsletterMsg('This email is already subscribed!', true);
             return;
           }
 
           // Add new subscriber
           addDoc(collection(db, 'newsletters'), {
-            email: email,
+            emailHash,
+            maskedEmail,
             date: new Date().toISOString()
           }).then(() => {
             console.log('Subscriber added successfully');
@@ -441,7 +456,21 @@
         onSnapshot(q, (querySnapshot) => {
           const list = [];
           querySnapshot.forEach((doc) => {
-            list.push(doc.data());
+            const data = doc.data();
+            list.push(data);
+
+            if (data.email) {
+              const normalizedEmail = data.email.trim().toLowerCase();
+              hashText(normalizedEmail).then((emailHash) => {
+                updateDoc(doc.ref, {
+                  emailHash,
+                  maskedEmail: maskEmail(normalizedEmail),
+                  email: deleteField()
+                }).catch((err) => {
+                  console.error('Error masking legacy subscriber:', err);
+                });
+              });
+            }
           });
 
           subscriberCount.textContent = list.length;
@@ -454,7 +483,7 @@
           subscribersList.innerHTML = list
             .map(sub => `
               <div class="subscriber-item">
-                <div class="subscriber-email">${escapeHtml(sub.email)}</div>
+                <div class="subscriber-email">${escapeHtml(sub.maskedEmail || maskEmail(sub.email || ''))}</div>
                 <div class="subscriber-date">Signed up: ${formatDate(sub.date)}</div>
               </div>
             `).join('');
@@ -477,7 +506,8 @@
           let csv = 'Email,Signup Date\n';
           querySnapshot.forEach((doc) => {
             const data = doc.data();
-            csv += `"${data.email}","${formatDate(data.date)}"\n`;
+            const maskedEmail = data.maskedEmail || maskEmail(data.email || '');
+            csv += `"${maskedEmail.replaceAll('"', '""')}","${formatDate(data.date)}"\n`;
           });
 
           const element = document.createElement('a');
@@ -495,6 +525,24 @@
         const div = document.createElement('div');
         div.textContent = text;
         return div.innerHTML;
+      }
+
+      async function hashText(value) {
+        const data = new TextEncoder().encode(value);
+        const digest = await crypto.subtle.digest('SHA-256', data);
+        return Array.from(new Uint8Array(digest), (byte) =>
+          byte.toString(16).padStart(2, '0')
+        ).join('');
+      }
+
+      function maskEmail(email) {
+        const [localPart, domain] = email.split('@');
+        if (!localPart || !domain) return '[masked email]';
+        const visibleLocal = localPart.slice(0, 1);
+        const visibleDomain = domain.includes('.')
+          ? domain.slice(domain.lastIndexOf('.') + 1)
+          : domain.slice(0, 1);
+        return `${visibleLocal}${'*'.repeat(Math.max(3, localPart.length - 1))}@***.${visibleDomain}`;
       }
 
       function formatDate(isoDate) {

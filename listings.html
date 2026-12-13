@@ -56,6 +56,8 @@
       .listing-meta{font-size:12px;color:var(--muted);margin-bottom:12px}
       .listing-link{display:inline-block;margin-top:8px}
       .listing-actions{display:flex;gap:8px;margin-top:12px}
+      .listing-like-actions{display:flex;align-items:center;margin-top:12px}
+      .listing-like-button.liked{background:#4a5568}
       
       /* Modal styles */
       .modal{display:none;position:fixed;z-index:1000;left:0;top:0;width:100%;height:100%;background-color:rgba(0,0,0,0.5);overflow-y:auto}
@@ -158,14 +160,14 @@
         </div>
         <div id="loginError" class="login-error hidden"></div>
         <label for="adminPassword">Password</label>
-        <input type="password" id="adminPassword" placeholder="Enter admin password" />
+        <input type="password" id="adminPassword" placeholder="Enter admin password" inputmode="numeric" maxlength="4" autocomplete="new-password" />
         <button class="btn" id="loginBtn" style="width:100%">Login</button>
       </div>
     </div>
 
     <script type="module">
       import { initializeApp } from 'firebase/app';
-      import { getFirestore, collection, doc, onSnapshot, addDoc, query, orderBy, deleteDoc } from 'firebase/firestore';
+      import { getFirestore, collection, doc, onSnapshot, addDoc, query, orderBy, deleteDoc, updateDoc, increment } from 'firebase/firestore';
 
       // Firebase Config
       const firebaseConfig = {
@@ -187,7 +189,8 @@
         console.error('Firebase initialization error:', err);
       }
 
-      const ADMIN_PASSWORD = '2011birth*';
+      // Admin password SHA-256 hash
+      const ADMIN_PASSWORD_HASH = 'cad133fb715948ac4930ee4c19bd5e0e146cd212c43c5db752befa4cc1f5e34d';
 
       // DOM Elements
       const listingsContainer = document.getElementById('listingsContainer');
@@ -244,10 +247,18 @@
         loginError.classList.add('hidden');
       }
 
+      async function passwordMatches(value) {
+        const data = new TextEncoder().encode(value);
+        const digest = await crypto.subtle.digest('SHA-256', data);
+        return Array.from(new Uint8Array(digest), (byte) =>
+          byte.toString(16).padStart(2, '0')
+        ).join('') === ADMIN_PASSWORD_HASH;
+      }
+
       // Attach event listeners with null checks
       if (loginBtn) {
-        loginBtn.addEventListener('click', () => {
-          if (adminPassword.value === ADMIN_PASSWORD) {
+        loginBtn.addEventListener('click', async () => {
+          if (await passwordMatches(adminPassword.value)) {
             localStorage.setItem('farrell_admin_listings_session', 'true');
             closeLoginModal();
             checkLogin();
@@ -391,6 +402,11 @@
                   ${listing.description ? `<div style="font-size:13px;margin-bottom:8px;color:#4a5568">${escapeHtml(listing.description)}</div>` : ''}
                   <div class="listing-meta">Added ${formatDate(listing.date)}</div>
                   <a href="${escapeHtml(listing.ebayLink)}" target="_blank" class="btn listing-link" style="font-size:12px;padding:6px 10px">View on eBay</a>
+                  <div class="listing-like-actions">
+                    <button class="btn btn-sm listing-like-button ${isListingLiked(listing.id) ? 'liked' : ''}" id="listing-like-${listing.id}" onclick="toggleListingLike('${listing.id}')">
+                      ${isListingLiked(listing.id) ? 'Liked' : 'Like'} <span id="listing-like-count-${listing.id}">${Number(listing.likes || 0)}</span>
+                    </button>
+                  </div>
                   ${isLoggedIn ? `
                     <div class="listing-actions">
                       <button class="btn btn-danger btn-sm" onclick="deleteListing('${listing.id}')">Delete</button>
@@ -408,6 +424,43 @@
       function deleteListing(listingId) {
         if (confirm('Are you sure you want to delete this listing?')) {
           deleteDoc(doc(db, 'listings', listingId));
+        }
+      }
+
+      function getLikedListings() {
+        try {
+          return JSON.parse(localStorage.getItem('farrell_listing_likes') || '{}');
+        } catch {
+          return {};
+        }
+      }
+
+      function isListingLiked(listingId) {
+        return Boolean(getLikedListings()[listingId]);
+      }
+
+      async function toggleListingLike(listingId) {
+        const likedListings = getLikedListings();
+        const wasLiked = Boolean(likedListings[listingId]);
+
+        if (wasLiked) delete likedListings[listingId];
+        else likedListings[listingId] = true;
+        localStorage.setItem('farrell_listing_likes', JSON.stringify(likedListings));
+
+        await updateDoc(doc(db, 'listings', listingId), {
+          likes: increment(wasLiked ? -1 : 1)
+        }).catch((err) => {
+          console.error('Error updating listing like:', err);
+        });
+
+        const button = document.getElementById(`listing-like-${listingId}`);
+        const count = document.getElementById(`listing-like-count-${listingId}`);
+        if (button) {
+          button.classList.toggle('liked', !wasLiked);
+          button.childNodes[0].textContent = !wasLiked ? 'Liked ' : 'Like ';
+        }
+        if (count) {
+          count.textContent = String(Math.max(0, Number(count.textContent) + (wasLiked ? -1 : 1)));
         }
       }
       
@@ -434,6 +487,7 @@
 
       // Make functions globally accessible for onclick handlers
       window.deleteListing = deleteListing;
+      window.toggleListingLike = toggleListingLike;
     </script>
   </body>
 </html>
